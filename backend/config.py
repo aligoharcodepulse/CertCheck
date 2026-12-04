@@ -34,3 +34,18 @@ MIN_DSA_BITS = 2048
 STRONG_HASH_ALGORITHMS = {
     "sha256", "sha384", "sha512", "sha3_256", "sha3_384", "sha3_512",
 }
+
+
+# Risk scoring (Phase 8) - project-defined rules, NOT an industry standard
+SCORE_START = 100
+DEDUCTIONS = {
+    "EXPIRED": 40,
+    "NOT_YET_VALID": 40,
+    "DOMAIN_MISMATCH": 35,
+    "UNTRUSTED_CHAIN": 30,
+    "WEAK_KEY": 20,
+    "WEAK_SIGNATURE": 20,
+    "EXPIRING_SOON": 10,
+}
+LOW_RISK_MIN = 80       # 80-100 Low Risk
+MEDIUM_RISK_MIN = 50    # 50-79 Medium Risk, 0-49 High Risk
