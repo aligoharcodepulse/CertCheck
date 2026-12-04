@@ -49,3 +49,9 @@ DEDUCTIONS = {
 }
 LOW_RISK_MIN = 80       # 80-100 Low Risk
 MEDIUM_RISK_MIN = 50    # 50-79 Medium Risk, 0-49 High Risk
+
+
+# API settings (Phase 9)
+MAX_REQUEST_BYTES = MAX_UPLOAD_BYTES + 16 * 1024   # file plus multipart overhead
+ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]  # React dev server
+MAX_DOMAIN_INPUT_LENGTH = 300
