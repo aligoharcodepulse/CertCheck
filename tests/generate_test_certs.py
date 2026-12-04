@@ -87,6 +87,9 @@ def main():
     save(make_self_signed("soon.example.com", ["soon.example.com"], rsa2048,
                           start_offset_days=-335, end_offset_days=15),
          "expiring_soon.pem", pem)
+    # 8. No SAN extension at all (only a Common Name).
+    save(make_self_signed("nosan.example.com", [], rsa2048),
+         "no_san.pem", pem)
     
     # 4. Malformed file: correct PEM header, but the content is not a certificate.
     (OUT_DIR / "malformed.pem").write_text(
