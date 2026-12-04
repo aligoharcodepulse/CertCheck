@@ -9,13 +9,13 @@ of never storing private keys.
 Later phases will add more cases here (expired, SHA-1, chains, ...).
 """
 import datetime as dt
+from cryptography.hazmat.primitives.asymmetric import padding
 from pathlib import Path
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.x509.oid import NameOID
-from tests.generate_chain_certs import build, make_name, new_key
 
 OUT_DIR = Path(__file__).resolve().parent / "certs"
 
@@ -49,6 +49,32 @@ def make_self_signed(common_name, dns_names, key, hash_alg=None,
         )
     return builder.sign(private_key=key, algorithm=hash_alg)
 
+
+def make_sha1_signed(common_name, dns_names, key):
+    """
+    The cryptography library refuses to build SHA-1 certificates, so:
+      1. build a normal SHA-256 certificate,
+      2. swap the signature-algorithm OID sha256WithRSA -> sha1WithRSA
+         (both OIDs are 9 bytes, so no DER length field changes),
+      3. re-sign the certificate body with RSA + SHA-1.
+    The result is a genuinely SHA-1-signed test certificate (RSA-2048 only).
+    """
+    cert = make_self_signed(common_name, dns_names, key)
+    der = cert.public_bytes(serialization.Encoding.DER)
+
+    sha256_rsa = bytes.fromhex("2a864886f70d01010b")   # 1.2.840.113549.1.1.11
+    sha1_rsa = bytes.fromhex("2a864886f70d010105")     # 1.2.840.113549.1.1.5
+    if der.count(sha256_rsa) != 2:                     # once in the body, once outside
+        raise RuntimeError("Unexpected certificate layout; cannot build SHA-1 test cert.")
+    der = der.replace(sha256_rsa, sha1_rsa)
+
+    tbs = x509.load_der_x509_certificate(der).tbs_certificate_bytes
+    signature = key.sign(tbs, padding.PKCS1v15(), hashes.SHA1())
+    sig_len = key.key_size // 8                        # 256 bytes for RSA-2048
+    if len(signature) != sig_len:
+        raise RuntimeError("Unexpected signature length.")
+    der = der[:-sig_len] + signature                   # signature is the last field
+    return x509.load_der_x509_certificate(der)
 
 def save(cert, filename, encoding):
     (OUT_DIR / filename).write_bytes(cert.public_bytes(encoding))
@@ -92,21 +118,17 @@ def main():
     save(make_self_signed("nosan.example.com", [], rsa2048),
          "no_san.pem", pem)
     
+    # 9. SHA-1 signature (weak hash) on an otherwise normal RSA-2048 certificate.
+    save(make_sha1_signed("sha1.example.com", ["sha1.example.com"], rsa2048),
+         "sha1_signed.pem", pem)
+    
     # 4. Malformed file: correct PEM header, but the content is not a certificate.
     (OUT_DIR / "malformed.pem").write_text(
         "-----BEGIN CERTIFICATE-----\n"
         "Tm90IGEgcmVhbCBjZXJ0aWZpY2F0ZQ==\n"
         "-----END CERTIFICATE-----\n"
     )
-        # Root CA: self-signed, valid 10 years
-    root_key = new_key()
-    root = build("CertCheck Test Root CA", root_key, make_name("CertCheck Test Root CA"),
-                 root_key, is_ca=True, start=-500, end=3650)
-
-    # Intermediate CA: signed by the root, may not sign further CAs
-    inter_key = new_key()
-    inter = build("CertCheck Test Intermediate CA", inter_key, root.subject, root_key,
-                  is_ca=True, path_length=0, start=-500, end=1825)
+    
     print("created malformed.pem")
 
 

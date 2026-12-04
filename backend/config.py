@@ -25,3 +25,12 @@ EXPIRY_WARNING_DAYS = 30
 MIN_RSA_BITS = 2048                    # below this = weak
 STRONG_RSA_BITS = 3072                 # at or above this = strong
 WEAK_HASH_ALGORITHMS = {"md5", "sha1"}
+
+
+# Extra crypto thresholds (Phase 7)
+MIN_EC_BITS = 224                      # below this = weak
+PREFERRED_EC_BITS = 256                # below this (but >= MIN) = warning
+MIN_DSA_BITS = 2048
+STRONG_HASH_ALGORITHMS = {
+    "sha256", "sha384", "sha512", "sha3_256", "sha3_384", "sha3_512",
+}
