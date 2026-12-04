@@ -15,6 +15,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.x509.oid import NameOID
+from tests.generate_chain_certs import build, make_name, new_key
 
 OUT_DIR = Path(__file__).resolve().parent / "certs"
 
@@ -97,6 +98,15 @@ def main():
         "Tm90IGEgcmVhbCBjZXJ0aWZpY2F0ZQ==\n"
         "-----END CERTIFICATE-----\n"
     )
+        # Root CA: self-signed, valid 10 years
+    root_key = new_key()
+    root = build("CertCheck Test Root CA", root_key, make_name("CertCheck Test Root CA"),
+                 root_key, is_ca=True, start=-500, end=3650)
+
+    # Intermediate CA: signed by the root, may not sign further CAs
+    inter_key = new_key()
+    inter = build("CertCheck Test Intermediate CA", inter_key, root.subject, root_key,
+                  is_ca=True, path_length=0, start=-500, end=1825)
     print("created malformed.pem")
 
 
