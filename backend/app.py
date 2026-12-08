@@ -8,6 +8,8 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 from werkzeug.exceptions import HTTPException
 from werkzeug.utils import secure_filename
+from modules import live_scanner
+from modules.ssrf_guard import ScanError
 
 from config import (ALLOWED_ORIGINS, MAX_DOMAIN_INPUT_LENGTH, MAX_REQUEST_BYTES,
                     MAX_UPLOAD_BYTES)
@@ -65,6 +67,24 @@ def create_app(overrides: dict = None) -> Flask:
             return jsonify({"error": str(err)}), 400
         return jsonify(report)
 
+        
+    @app.post("/api/analyze/domain")
+    def analyze_domain():
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return jsonify({"error": "Send a JSON body such as "
+                                     '{"domain": "example.com", '
+                                     '"confirm_authorized": true}.'}), 400
+        # The user must state they may assess this target.
+        if body.get("confirm_authorized") is not True:
+            return jsonify({"error": "You must confirm that you own the target "
+                                     "or have permission to assess it."}), 400
+        try:
+            report = live_scanner.scan_domain(
+                body.get("domain"), trusted_roots=app.config["TRUSTED_ROOTS"])
+        except ScanError as err:
+            return jsonify({"error": err.message, "code": err.code}), err.http_status
+        return jsonify(report)
     # ---------------------------------------------------------- errors
     @app.errorhandler(HTTPException)
     def handle_http_error(err):

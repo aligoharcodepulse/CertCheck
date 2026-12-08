@@ -55,3 +55,11 @@ MEDIUM_RISK_MIN = 50    # 50-79 Medium Risk, 0-49 High Risk
 MAX_REQUEST_BYTES = MAX_UPLOAD_BYTES + 16 * 1024   # file plus multipart overhead
 ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]  # React dev server
 MAX_DOMAIN_INPUT_LENGTH = 300
+
+
+# Live scanner (Phase 9B)
+DNS_TIMEOUT_SECONDS = 5
+MAX_ADDRESSES_TRIED = 3            # try at most this many resolved IPs
+MAX_SCAN_CHAIN_LENGTH = 10
+BLOCKED_HOST_SUFFIXES = (".localhost", ".local", ".internal", ".lan",
+                         ".home.arpa", ".corp")
