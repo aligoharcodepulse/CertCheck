@@ -3,6 +3,14 @@ import socket
 
 import pytest
 
+import config
+
+
+@pytest.fixture(autouse=True)
+def isolated_database(tmp_path, monkeypatch):
+    """Every test gets its own empty database; the real one is never touched."""
+    monkeypatch.setattr(config, "DATABASE_PATH", tmp_path / "test_history.db")
+
 
 @pytest.fixture
 def fake_dns(monkeypatch):

@@ -43,3 +43,16 @@ export function scanDomain(domain, confirmAuthorized) {
     body: JSON.stringify({ domain, confirm_authorized: confirmAuthorized }),
   });
 }
+
+
+export function getHistory(limit = 50, offset = 0) {
+  return request(`/api/history?limit=${limit}&offset=${offset}`);
+}
+
+export function deleteScan(id) {
+  return request(`/api/history/${id}`, { method: "DELETE" });
+}
+
+export function clearHistory() {
+  return request("/api/history", { method: "DELETE" });
+}

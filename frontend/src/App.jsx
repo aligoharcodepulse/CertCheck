@@ -2,6 +2,7 @@ import { NavLink, Route, Routes } from "react-router-dom";
 import Home from "./pages/Home";
 import UploadPage from "./pages/UploadPage";
 import ScanPage from "./pages/ScanPage";
+import HistoryPage from "./pages/HistoryPage";
 
 export default function App() {
   return (
@@ -13,6 +14,7 @@ export default function App() {
             <NavLink className="nav-link" to="/" end>Home</NavLink>
             <NavLink className="nav-link" to="/upload">Upload</NavLink>
             <NavLink className="nav-link" to="/scan">Live scan</NavLink>
+            <NavLink className="nav-link" to="/history">History</NavLink>
           </div>
         </div>
       </nav>
@@ -22,6 +24,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/upload" element={<UploadPage />} />
           <Route path="/scan" element={<ScanPage />} />
+          <Route path="/history" element={<HistoryPage />} />
           <Route path="*" element={<p>Page not found.</p>} />
         </Routes>
       </main>

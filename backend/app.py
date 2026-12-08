@@ -2,30 +2,50 @@
 app.py - Flask REST API for CertCheck.
 
 This file only handles HTTP: reading input safely, calling the analysis
-modules and returning JSON. It contains no certificate logic.
+modules, saving a history summary and returning JSON. It contains no
+certificate logic.
 """
+import sqlite3
+
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from werkzeug.exceptions import HTTPException
 from werkzeug.utils import secure_filename
-from modules import live_scanner
-from modules.ssrf_guard import ScanError
 
+import config
 from config import (ALLOWED_ORIGINS, MAX_DOMAIN_INPUT_LENGTH, MAX_REQUEST_BYTES,
                     MAX_UPLOAD_BYTES)
+from modules import history_store, live_scanner
 from modules.analyzer import analyze_certificate
 from modules.certificate_parser import CertificateParseError
+from modules.ssrf_guard import ScanError
 
 
 def create_app(overrides: dict = None) -> Flask:
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = MAX_REQUEST_BYTES   # Flask returns 413 above this
     app.config["TRUSTED_ROOTS"] = None                     # None = certifi bundle
+    app.config["DATABASE_PATH"] = config.DATABASE_PATH     # read now, so tests can redirect it
     if overrides:
         app.config.update(overrides)
 
+    history_store.init_db(app.config["DATABASE_PATH"])
+
     # Only the React dev server may call the API from a browser.
     CORS(app, resources={r"/api/*": {"origins": ALLOWED_ORIGINS}})
+
+    # ---------------------------------------------------------- helpers
+    def record_scan(report, scan_type):
+        """Save a history summary. A database problem must not hide the report."""
+        try:
+            report["scan_id"] = history_store.save_scan(
+                app.config["DATABASE_PATH"], report, scan_type)
+            report["history_saved"] = True
+        except sqlite3.Error:
+            app.logger.exception("Could not save scan history")
+            report["scan_id"] = None
+            report["history_saved"] = False
+        return report
 
     # ---------------------------------------------------------- headers
     @app.after_request
@@ -34,7 +54,7 @@ def create_app(overrides: dict = None) -> Flask:
         response.headers["Cache-Control"] = "no-store"
         return response
 
-    # ---------------------------------------------------------- routes
+    # ---------------------------------------------------------- analysis routes
     @app.get("/api/health")
     def health():
         return jsonify({"service": "CertCheck", "status": "ok"})
@@ -65,9 +85,8 @@ def create_app(overrides: dict = None) -> Flask:
                 trusted_roots=app.config["TRUSTED_ROOTS"])
         except CertificateParseError as err:
             return jsonify({"error": str(err)}), 400
-        return jsonify(report)
+        return jsonify(record_scan(report, "upload"))
 
-        
     @app.post("/api/analyze/domain")
     def analyze_domain():
         body = request.get_json(silent=True)
@@ -84,7 +103,36 @@ def create_app(overrides: dict = None) -> Flask:
                 body.get("domain"), trusted_roots=app.config["TRUSTED_ROOTS"])
         except ScanError as err:
             return jsonify({"error": err.message, "code": err.code}), err.http_status
-        return jsonify(report)
+        return jsonify(record_scan(report, "domain"))
+
+    # ---------------------------------------------------------- history routes
+    @app.get("/api/history")
+    def history_list():
+        # Invalid numbers fall back to the default; the rest are clamped.
+        limit = min(max(request.args.get("limit", 50, type=int), 1), 100)
+        offset = max(request.args.get("offset", 0, type=int), 0)
+        scans, total = history_store.list_scans(
+            app.config["DATABASE_PATH"], limit, offset)
+        return jsonify({"scans": scans, "total": total,
+                        "limit": limit, "offset": offset})
+
+    @app.get("/api/history/<int:scan_id>")
+    def history_get(scan_id):
+        scan = history_store.get_scan(app.config["DATABASE_PATH"], scan_id)
+        if scan is None:
+            return jsonify({"error": "That scan was not found."}), 404
+        return jsonify(scan)
+
+    @app.delete("/api/history/<int:scan_id>")
+    def history_delete(scan_id):
+        if not history_store.delete_scan(app.config["DATABASE_PATH"], scan_id):
+            return jsonify({"error": "That scan was not found."}), 404
+        return jsonify({"deleted": 1})
+
+    @app.delete("/api/history")
+    def history_clear():
+        return jsonify({"deleted": history_store.clear_all(app.config["DATABASE_PATH"])})
+
     # ---------------------------------------------------------- errors
     @app.errorhandler(HTTPException)
     def handle_http_error(err):
