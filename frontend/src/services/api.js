@@ -1,0 +1,45 @@
+// api.js - the ONLY place that talks to the backend.
+const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
+
+async function request(path, options) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, options);
+  } catch {
+    throw new Error("Cannot reach the CertCheck server. Is the backend running?");
+  }
+
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    // The body was not JSON; handled below.
+  }
+
+  if (!response.ok) {
+    throw new Error((data && data.error) || `Request failed (HTTP ${response.status}).`);
+  }
+  if (!data) {
+    throw new Error("The server returned an unreadable response.");
+  }
+  return data;
+}
+
+export function checkHealth() {
+  return request("/api/health");
+}
+
+export function analyzeUpload(file, domain) {
+  const form = new FormData();
+  form.append("file", file);
+  if (domain && domain.trim()) form.append("domain", domain.trim());
+  return request("/api/analyze/upload", { method: "POST", body: form });
+}
+
+export function scanDomain(domain, confirmAuthorized) {
+  return request("/api/analyze/domain", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ domain, confirm_authorized: confirmAuthorized }),
+  });
+}

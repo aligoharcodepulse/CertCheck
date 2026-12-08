@@ -1,0 +1,31 @@
+/* CertCheck theme: dark navy surfaces, with status colours from Bootstrap. */
+[data-bs-theme="dark"] {
+  --bs-body-bg: #0b1220;
+  --bs-body-bg-rgb: 11, 18, 32;
+  --bs-border-color: #22314d;
+}
+
+.card {
+  --bs-card-bg: #111b2e;
+  --bs-card-border-color: #22314d;
+}
+
+.navbar-cc {
+  background: #0a1019;
+  border-bottom: 1px solid #22314d;
+}
+
+.navbar-cc .nav-link.active {
+  color: #fff;
+  border-bottom: 2px solid #0d6efd;
+}
+
+.badge.sev-high {
+  background-color: #fd7e14;
+  color: #000;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+}
