@@ -2,12 +2,13 @@
 app.py - Flask REST API for CertCheck.
 
 This file only handles HTTP: reading input safely, calling the analysis
-modules, saving a history summary and returning JSON. It contains no
-certificate logic.
+modules, saving a history summary, caching the report for PDF download and
+returning JSON. It contains no certificate logic.
 """
+import re
 import sqlite3
 
-from flask import Flask, jsonify, request
+from flask import Flask, Response, jsonify, request
 from flask_cors import CORS
 from werkzeug.exceptions import HTTPException
 from werkzeug.utils import secure_filename
@@ -18,7 +19,11 @@ from config import (ALLOWED_ORIGINS, MAX_DOMAIN_INPUT_LENGTH, MAX_REQUEST_BYTES,
 from modules import history_store, live_scanner
 from modules.analyzer import analyze_certificate
 from modules.certificate_parser import CertificateParseError
+from modules.report_cache import ReportCache
+from modules.report_generator import build_pdf
 from modules.ssrf_guard import ScanError
+
+REPORT_ID_RE = re.compile(r"[A-Za-z0-9_-]{16,64}")
 
 
 def create_app(overrides: dict = None) -> Flask:
@@ -28,6 +33,8 @@ def create_app(overrides: dict = None) -> Flask:
     app.config["DATABASE_PATH"] = config.DATABASE_PATH     # read now, so tests can redirect it
     if overrides:
         app.config.update(overrides)
+    # setdefault AFTER the overrides, so a test can supply its own cache.
+    app.config.setdefault("REPORT_CACHE", ReportCache())
 
     history_store.init_db(app.config["DATABASE_PATH"])
 
@@ -36,7 +43,8 @@ def create_app(overrides: dict = None) -> Flask:
 
     # ---------------------------------------------------------- helpers
     def record_scan(report, scan_type):
-        """Save a history summary. A database problem must not hide the report."""
+        """Save a history summary and cache the report for PDF download.
+        A database problem must not hide the report."""
         try:
             report["scan_id"] = history_store.save_scan(
                 app.config["DATABASE_PATH"], report, scan_type)
@@ -45,6 +53,8 @@ def create_app(overrides: dict = None) -> Flask:
             app.logger.exception("Could not save scan history")
             report["scan_id"] = None
             report["history_saved"] = False
+        # Outside the try block, so the PDF still works if the database failed.
+        report["report_id"] = app.config["REPORT_CACHE"].put(report)
         return report
 
     # ---------------------------------------------------------- headers
@@ -132,6 +142,20 @@ def create_app(overrides: dict = None) -> Flask:
     @app.delete("/api/history")
     def history_clear():
         return jsonify({"deleted": history_store.clear_all(app.config["DATABASE_PATH"])})
+
+    # ---------------------------------------------------------- report route
+    @app.get("/api/report/<report_id>/pdf")
+    def report_pdf(report_id):
+        report = None
+        if REPORT_ID_RE.fullmatch(report_id):             # cheap check before the lookup
+            report = app.config["REPORT_CACHE"].get(report_id)
+        if report is None:
+            return jsonify({"error": "That report was not found or has expired. "
+                                     "Run the analysis again."}), 404
+        response = Response(build_pdf(report), mimetype="application/pdf")
+        # A fixed file name: never built from user data (prevents header injection).
+        response.headers["Content-Disposition"] = 'attachment; filename="certcheck-report.pdf"'
+        return response
 
     # ---------------------------------------------------------- errors
     @app.errorhandler(HTTPException)

@@ -63,3 +63,8 @@ MAX_ADDRESSES_TRIED = 3            # try at most this many resolved IPs
 MAX_SCAN_CHAIN_LENGTH = 10
 BLOCKED_HOST_SUFFIXES = (".localhost", ".local", ".internal", ".lan",
                          ".home.arpa", ".corp")
+
+
+# PDF reports (Phase 12)
+REPORT_TTL_SECONDS = 15 * 60       # a report can be downloaded for 15 minutes
+REPORT_CACHE_MAX = 50              # at most 50 reports kept in memory

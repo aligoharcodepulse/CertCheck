@@ -56,3 +56,31 @@ export function deleteScan(id) {
 export function clearHistory() {
   return request("/api/history", { method: "DELETE" });
 }
+
+
+export async function downloadReport(reportId) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/api/report/${encodeURIComponent(reportId)}/pdf`);
+  } catch {
+    throw new Error("Cannot reach the CertCheck server. Is the backend running?");
+  }
+  if (!response.ok) {
+    let message = `Download failed (HTTP ${response.status}).`;
+    try {
+      const data = await response.json();
+      if (data.error) message = data.error;
+    } catch {
+      // The body was not JSON; keep the default message.
+    }
+    throw new Error(message);
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "certcheck-report.pdf";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
