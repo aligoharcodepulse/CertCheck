@@ -208,16 +208,46 @@ Automated tests use pytest; test certificates are generated locally.
 | Expiring within 30 days | expiring_soon.pem, test_validity |
 | Valid chain | chain_full.pem with the test root, test_trust |
 
-Results of the final run: [FILL IN: paste the `pytest -q` summary line and
-the per-file counts from Step 1].
+Results of the final run (Python 3.15.2, pytest 9.2.0, Windows):
+
+`241 passed, 1 warning in 22.00s`
+
+| Test file | Tests passed |
+|---|---|
+| test_parser.py | 10 |
+| test_validity.py | 16 |
+| test_domain.py | 23 |
+| test_trust.py | 16 |
+| test_crypto.py | 25 |
+| test_risk.py | 29 |
+| test_api.py | 17 |
+| test_ssrf.py | 14 |
+| test_scanner.py | 7 |
+| test_scan_api.py | 6 |
+| test_history.py | 13 |
+| test_history_api.py | 12 |
+| test_report.py | 12 |
+| test_report_cache.py | 5 |
+| test_report_api.py | 9 |
+| test_rate_limit.py | 9 |
+| test_security.py | 18 |
+| **Total** | **241** |
+
+The single warning is a `CryptographyDeprecationWarning` about a
+non-standard serial number inside one certificate of the third-party
+`certifi` bundle. It comes from Mozilla's data, not from CertCheck code.
+
+Environment: Python 3.15.2, Flask 3.1.3, flask-cors 6.0.5, cryptography
+51.0.0, certifi 2026.11.20, reportlab 5.1.3, pytest 9.2.0, Node.js v24.16.0.
 
 Dependency audit: pip-audit [FILL IN result]; npm audit [FILL IN result and
 your decision on any finding].
 
-Fuzz tests (random bytes, malformed PEM, truncation, bit flips) found
-[FILL IN: no server errors / describe any bug found and fixed]. One test
-failed during development because it wrongly treated trailing whitespace as
-hostile; the checker's trimming was correct and the test was fixed.
+Fuzz tests (random bytes, malformed PEM framing, truncation, single-bit
+flips) produced no server errors. One test failed during development
+because it wrongly treated trailing whitespace in a domain as hostile; the
+checker's trimming was correct, so the test was fixed and a separate test
+now documents the intended behaviour.
 
 Manual attack checks (oversize upload, rate limit, foreign origin, debug
 console, SSRF targets): [FILL IN results].
