@@ -68,3 +68,11 @@ BLOCKED_HOST_SUFFIXES = (".localhost", ".local", ".internal", ".lan",
 # PDF reports (Phase 12)
 REPORT_TTL_SECONDS = 15 * 60       # a report can be downloaded for 15 minutes
 REPORT_CACHE_MAX = 50              # at most 50 reports kept in memory
+
+
+# Hardening (Phase 13)
+# path: (maximum requests, per this many seconds), counted per client address
+RATE_LIMITS = {
+    "/api/analyze/domain": (10, 60),    # live scans: 10 per minute
+    "/api/analyze/upload": (30, 60),    # uploads: 30 per minute
+}

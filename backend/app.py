@@ -1,9 +1,9 @@
 """
 app.py - Flask REST API for CertCheck.
 
-This file only handles HTTP: reading input safely, calling the analysis
-modules, saving a history summary, caching the report for PDF download and
-returning JSON. It contains no certificate logic.
+This file only handles HTTP: reading input safely, rate limiting, calling the
+analysis modules, saving a history summary, caching the report for PDF
+download and returning JSON. It contains no certificate logic.
 """
 import re
 import sqlite3
@@ -19,6 +19,7 @@ from config import (ALLOWED_ORIGINS, MAX_DOMAIN_INPUT_LENGTH, MAX_REQUEST_BYTES,
 from modules import history_store, live_scanner
 from modules.analyzer import analyze_certificate
 from modules.certificate_parser import CertificateParseError
+from modules.rate_limiter import RateLimiter
 from modules.report_cache import ReportCache
 from modules.report_generator import build_pdf
 from modules.ssrf_guard import ScanError
@@ -33,10 +34,15 @@ def create_app(overrides: dict = None) -> Flask:
     app.config["DATABASE_PATH"] = config.DATABASE_PATH     # read now, so tests can redirect it
     if overrides:
         app.config.update(overrides)
-    # setdefault AFTER the overrides, so a test can supply its own cache.
+    # setdefault AFTER the overrides, so a test can supply its own values.
     app.config.setdefault("REPORT_CACHE", ReportCache())
+    app.config.setdefault("RATE_LIMIT_ENABLED", True)
 
     history_store.init_db(app.config["DATABASE_PATH"])
+
+    # One limiter per protected path (read from config now, so tests can change it).
+    limiters = {path: RateLimiter(limit, window)
+                for path, (limit, window) in config.RATE_LIMITS.items()}
 
     # Only the React dev server may call the API from a browser.
     CORS(app, resources={r"/api/*": {"origins": ALLOWED_ORIGINS}})
@@ -57,11 +63,34 @@ def create_app(overrides: dict = None) -> Flask:
         report["report_id"] = app.config["REPORT_CACHE"].put(report)
         return report
 
+    # ---------------------------------------------------------- rate limiting
+    @app.before_request
+    def enforce_rate_limit():
+        if request.method != "POST" or not app.config["RATE_LIMIT_ENABLED"]:
+            return None
+        limiter = limiters.get(request.path)
+        if limiter is None:
+            return None
+        # remote_addr is the real TCP peer. We deliberately do NOT trust an
+        # X-Forwarded-For header, because any client can forge it.
+        allowed, retry_after = limiter.allow(request.remote_addr or "unknown")
+        if allowed:
+            return None
+        response = jsonify({"error": "Too many requests. Please wait a moment "
+                                     "and try again.", "code": "RATE_LIMITED"})
+        response.status_code = 429
+        response.headers["Retry-After"] = str(retry_after)
+        return response
+
     # ---------------------------------------------------------- headers
     @app.after_request
     def add_security_headers(response):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Cache-Control"] = "no-store"
+        # This API only returns JSON or a PDF download: nothing should ever
+        # be loaded, framed or executed from its responses.
+        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+        response.headers["Referrer-Policy"] = "no-referrer"
         return response
 
     # ---------------------------------------------------------- analysis routes
