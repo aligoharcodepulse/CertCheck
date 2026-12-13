@@ -4,6 +4,7 @@ const ROWS = [
   ["Validity (dates)", (r) => r.validity],
   ["Domain match", (r) => r.domain],
   ["Trust chain", (r) => r.trust],
+  ["Signatures", (r) => r.signature_check],
   ["Cryptography", (r) => r.crypto],
   ["Revocation", (r) => r.trust.revocation],
 ];
@@ -22,7 +23,7 @@ export default function CheckTable({ report }) {
           </thead>
           <tbody>
             {ROWS.map(([label, pick]) => {
-              const check = pick(report);
+            const check = pick(report) || { status: "NOT_CHECKED", message: "Not available" };
               return (
                 <tr key={label}>
                   <td>{label}</td>

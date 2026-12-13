@@ -108,3 +108,9 @@ def test_live_scan_details_are_included():
                       "cipher": "TLS_AES_256_GCM_SHA384", "certificates_sent": 2}
     text = story_text(report)
     assert "Live website scan" in text and "TLSv1.3" in text
+
+
+def test_signature_and_explanation_sections_in_pdf():
+    text = story_text(make_report())
+    assert "Signature check" in text
+    assert "Why a well-formed certificate is still not trusted" in text

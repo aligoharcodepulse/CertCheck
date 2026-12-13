@@ -1,13 +1,15 @@
 """
-analyzer.py - orchestrator: runs modules 1-6 on one certificate.
+analyzer.py - orchestrator: runs the analysis modules on one certificate.
 
-No Flask code in here, so the same function can serve the upload API now and
-the live scanner later.
+No Flask code in here, so the same function can serve the upload API and
+the live scanner.
 """
 from modules.certificate_parser import parse_certificate
 from modules.crypto_analyzer import check_crypto
 from modules.domain_checker import check_domain
+from modules.explainer import build_explanation
 from modules.risk_analyzer import assess_risk
+from modules.signature_checker import check_signatures
 from modules.trust_validator import check_trust, load_chain
 from modules.validity_checker import check_validity
 
@@ -28,7 +30,11 @@ def analyze_certificate(raw: bytes, domain=None, source="uploaded certificate",
     domain_result = check_domain(parsed, domain)
     trust = check_trust(chain, trusted_roots=trusted_roots)
     crypto = check_crypto(parsed)
+    signature_check = check_signatures(chain, trusted_roots=trusted_roots)
+    # Signature results are informational: a bad signature already fails the
+    # trust check, so the risk score does not use them (no double-counting).
     risk = assess_risk(validity, domain_result, trust, crypto)
+    explanation = build_explanation(validity, domain_result, trust, signature_check)
 
     return {
         "source": source,
@@ -36,6 +42,8 @@ def analyze_certificate(raw: bytes, domain=None, source="uploaded certificate",
         "validity": validity,
         "domain": domain_result,
         "trust": trust,
+        "signature_check": signature_check,
         "crypto": crypto,
         "risk": risk,
+        "explanation": explanation,
     }

@@ -96,6 +96,20 @@ flowchart LR
 The analysis modules do not import Flask or SQLite. Only `app.py` handles
 HTTP, rate limiting, history and report caching.
 
+## 7a. Processing flow
+```mermaid
+flowchart LR
+    C[Certificate or chain] --> P[Parse]
+    P --> V[Validity check]
+    P --> CH[Chain validation]
+    P --> S[Signature check]
+    P --> R[Revocation check - planned, Phase 16]
+    V --> T[Trust report]
+    CH --> T
+    S --> T
+    R --> T
+```
+
 ## 8. Use case diagram
 ```mermaid
 flowchart LR

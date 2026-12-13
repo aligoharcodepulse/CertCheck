@@ -129,6 +129,8 @@ def build_story(report, generated_at=None) -> list:
     domain, trust = _d(report.get("domain")), _d(report.get("trust"))
     crypto, risk = _d(report.get("crypto")), _d(report.get("risk"))
     scan = _d(report.get("scan"))
+    sig_check = _d(report.get("signature_check"))
+    expl = _d(report.get("explanation"))
     findings = [_d(f) for f in _l(risk.get("findings"))]
     story = []
     add = story.append
@@ -246,6 +248,27 @@ def build_story(report, generated_at=None) -> list:
         rows += [[Paragraph(safe(c.get("role")), CELL), Paragraph(safe(c.get("subject")), CELL)]
                  for c in chain]
         add(_grid(rows, [40 * mm, CONTENT_WIDTH - 40 * mm], header=True))
+
+
+    # ---- signature links and explanation (Phase 15)
+    if sig_check:
+        add(Spacer(1, 4))
+        add(Paragraph(f"<b>Signature check:</b> {_status(sig_check.get('status'))} "
+                      f"{safe(sig_check.get('message'))}", BODY))
+        links = [_d(x) for x in _l(sig_check.get("links"))]
+        if links:
+            rows = [[Paragraph(h, LABEL) for h in ("Certificate", "Status", "Detail")]]
+            for link in links:
+                rows.append([Paragraph(safe(link.get("subject")), CELL),
+                             Paragraph(_status(link.get("status")), CELL),
+                             Paragraph(safe(link.get("detail")), CELL)])
+            add(_grid(rows, [55 * mm, 25 * mm, CONTENT_WIDTH - 80 * mm], header=True))
+    if expl:
+        add(Spacer(1, 6))
+        add(Paragraph(f"<b>{safe(expl.get('headline'))}</b>", BODY))
+        for point in _l(expl.get("points")):
+            add(Paragraph(f"- {safe(point)}", SMALL))
+
 
     # ---- crypto
     add(_heading("6. Cryptographic analysis"))

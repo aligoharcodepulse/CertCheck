@@ -5,6 +5,7 @@ import FindingsList from "./FindingsList";
 import CertificateDetails from "./CertificateDetails";
 import SecurityAnalysis from "./SecurityAnalysis";
 import { downloadReport } from "../services/api";
+import TrustExplanation from "./TrustExplanation";
 
 const TABS = [
   ["overview", "Risk overview"],
@@ -64,6 +65,7 @@ export default function ResultView({ report }) {
       {tab === "overview" && (
         <>
           <ScoreCard risk={report.risk} />
+          <TrustExplanation explanation={report.explanation} />
           <CheckTable report={report} />
           <FindingsList findings={report.risk.findings} />
         </>

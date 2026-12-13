@@ -72,7 +72,28 @@ export default function SecurityAnalysis({ report }) {
           </details>
         )}
       </Section>
-
+      
+            {report.signature_check && (
+        <Section title="Signature check" result={report.signature_check}>
+          <div className="table-responsive">
+            <table className="table table-sm mb-0">
+              <thead>
+                <tr><th>Certificate</th><th>Status</th><th>Detail</th></tr>
+              </thead>
+              <tbody>
+                {report.signature_check.links.map((l, i) => (
+                  <tr key={i}>
+                    <td className="text-break mono">{l.subject}</td>
+                    <td><StatusBadge status={l.status} /></td>
+                    <td className="small">{l.detail}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Section>
+      )}
+      
       <Section title="Cryptography" result={crypto}>
         {[["Public key", crypto.key], ["Signature algorithm", crypto.signature]].map(([label, part]) => (
           <div className="mb-2" key={label}>
