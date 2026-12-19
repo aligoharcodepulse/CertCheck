@@ -257,8 +257,16 @@ non-standard serial number inside one certificate of the third-party
 Environment: Python 3.15.2, Flask 3.1.3, flask-cors 6.0.5, cryptography
 51.0.0, certifi 2026.11.20, reportlab 5.1.3, pytest 9.2.0, Node.js v24.16.0.
 
-Dependency audit: pip-audit [FILL IN result]; npm audit [FILL IN result and
-your decision on any finding].
+Dependency audit (run on [DATE]):
+- pip-audit: [paste summary line, e.g. "No known vulnerabilities found"]
+- npm audit: [paste summary line, e.g. "found 0 vulnerabilities"]
+[If anything was reported: name the package, severity, and your decision.]
+
+Fresh-clone verification: the repository was cloned into a new folder,
+dependencies installed from requirements.txt, both certificate generator
+scripts run, and the suite executed: [paste final pytest line]. The
+frontend was installed and built with npm install and npm run build:
+[success / describe].
 
 Fuzz tests (random bytes, malformed PEM framing, truncation, single-bit
 flips) produced no server errors. One test failed during development
