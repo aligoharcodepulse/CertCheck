@@ -26,6 +26,8 @@ else:
     print(f"Issuer       : {report['certificate']['issuer']}")
     for name in ("validity", "domain", "trust", "crypto"):
         print(f"{name.capitalize():13}: {report[name]['status']} ({report[name]['state']})")
+    rev = report["revocation"]
+    print(f"Revocation   : {rev['status']} ({rev['state']}) via {rev['method'] or 'none'}")
     print(f"Score        : {risk['score']} / {risk['max_score']}  ({risk['risk_class']})")
     print("Findings     :")
     for f in risk["findings"]:
