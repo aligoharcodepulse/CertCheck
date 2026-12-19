@@ -17,10 +17,13 @@ University semester project: Information Security.
 - SQLite scan history (summary only)
 - PDF security reports
 - React dashboard (dark theme)
+- Revocation checking via OCSP and CRL (plain http, leaf certificate only)
+- Signature check per chain link and a "valid but not trusted" explanation
 
 ## Not implemented (by design)
-Revocation checking (CRL/OCSP), fetching missing intermediate certificates,
-TLS protocol/cipher auditing, user accounts, Public Suffix List checks.
+Fetching missing intermediate certificates (AIA), revocation of intermediate
+certificates, TLS cipher auditing, PDF/PKCS#7/PKCS#12 input, user accounts,
+Public Suffix List checks.
 
 ## Requirements
 Python 3.13 or newer (tested on 3.15), Node.js 20.19 or newer. All

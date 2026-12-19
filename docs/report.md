@@ -34,7 +34,7 @@ result, and does not give false assurance.
 
 ## 4. Scope and limitations
 In scope: the modules above. Out of scope or not implemented:
-- Revocation (CRL/OCSP) is not checked; it is always reported "Not checked".
+- Revocation is checked only for the leaf certificate, through plain-http OCSP or CRL       addresses listed in the certificate (port 80). https and ldap addresses are skipped; no OCSP nonce is sent; delta CRLs are unsupported; CRLs over 2 MB end as an Error. If no valid, fresh, correctly signed answer arrives, the result is Not checked or Error, never Passed.
 - Missing intermediate certificates are not fetched (browsers sometimes do),
   so an incomplete chain is reported as a failure.
 - Trust uses the Mozilla list in the `certifi` package, which may differ from
@@ -63,6 +63,7 @@ In scope: the modules above. Out of scope or not implemented:
 | FR9 | Store and list scan summaries; delete entries |
 | FR10 | Generate a PDF report |
 | FR11 | Use five result statuses: Passed, Failed, Warning, Not Checked, Error |
+| FR12 | Check revocation through OCSP and CRL where the certificate lists endpoints | and | FR13 | Verify signatures along the chain and explain why a well-formed certificate may be untrusted |.
 
 ## 6. Non-functional requirements
 | ID | Requirement |
@@ -103,7 +104,7 @@ flowchart LR
     P --> V[Validity check]
     P --> CH[Chain validation]
     P --> S[Signature check]
-    P --> R[Revocation check - planned, Phase 16]
+    P --> R[Revocation check (OCSP / CRL)]
     V --> T[Trust report]
     CH --> T
     S --> T
@@ -206,6 +207,8 @@ reserved or otherwise non-public (including IPv4-mapped IPv6), connect to the
 validated IP with the hostname only as SNI, follow no redirects, and never
 reveal the blocked address in the error.
 
+Revocation. OCSP is tried first, then CRL. An answer counts only if its signature verifies with the issuer's key (or an authorised delegated responder), it concerns this certificate, and it is fresh. Unusable results are Error, never Passed. A revoked certificate is a critical finding that deducts 40 points. All URLs come from the certificate, so every fetch uses the same public-address-only, IP-pinned guard as the live scanner, http port 80 only, no redirects, with size and time caps.
+
 ## 13. Test cases and results
 Automated tests use pytest; test certificates are generated locally.
 
@@ -224,7 +227,7 @@ Automated tests use pytest; test certificates are generated locally.
 
 Results of the final run (Python 3.15.2, pytest 9.2.0, Windows):
 
-`241 passed, 1 warning in 22.00s`
+`297 passed, 1 warning in 22.00s`
 
 | Test file | Tests passed |
 |---|---|
@@ -276,7 +279,7 @@ instance, and DNS rebinding against 127.0.0.1 is not blocked because the
 Host header is not checked.
 
 ## 15. Future enhancements
-CRL/OCSP revocation checking; AIA fetching of missing intermediates; Public
+AIA fetching of missing intermediates; Public
 Suffix List for wildcards; TLS version and cipher scoring; Certificate
 Transparency lookups; Host header validation; authentication and per-user
 history; a persistent shared rate limiter.
