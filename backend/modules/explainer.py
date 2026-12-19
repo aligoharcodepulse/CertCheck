@@ -23,7 +23,7 @@ def _d(value):
     return value if isinstance(value, dict) else {}
 
 
-def build_explanation(validity, domain, trust, signature_check) -> dict:
+def build_explanation(validity, domain, trust, signature_check, revocation=None) -> dict:
     validity, domain = _d(validity), _d(domain)
     trust, sig = _d(trust), _d(signature_check)
     status = trust.get("status")
@@ -46,9 +46,17 @@ def build_explanation(validity, domain, trust, signature_check) -> dict:
         points.append(f"Signatures: {sig['message']}")
 
     if status == PASSED:
-        points.append("Trust: a chain of signatures leads to a root in the trust "
-                      "store. Revocation was not checked, so the CA may have "
-                      "revoked this certificate.")
+        rev_status = _d(revocation).get("status")
+        if rev_status == PASSED:
+            tail = ("Revocation was checked and the certificate was not "
+                    "reported as revoked.")
+        elif rev_status == FAILED:
+            tail = "However, the issuer has REVOKED this certificate."
+        else:
+            tail = ("Revocation was not checked, so the CA may have "
+                    "revoked this certificate.")
+        points.append("Trust: a chain of signatures leads to a root in the "
+                      "trust store. " + tail)
     elif status == FAILED:
         points.append("Trust: " + TRUST_REASONS.get(
             trust.get("state"), "No valid chain to a trusted root was found."))

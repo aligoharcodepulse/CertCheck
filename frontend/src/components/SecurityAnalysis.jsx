@@ -94,6 +94,32 @@ export default function SecurityAnalysis({ report }) {
         </Section>
       )}
       
+            {report.revocation && (
+        <Section title="Revocation check" result={report.revocation}>
+          {report.revocation.revoked_at && (
+            <p className="small text-danger mb-2">Revoked at: {report.revocation.revoked_at}</p>
+          )}
+          {report.revocation.attempts.length > 0 && (
+            <div className="table-responsive">
+              <table className="table table-sm mb-0">
+                <thead>
+                  <tr><th>Method</th><th>Source</th><th>Outcome</th></tr>
+                </thead>
+                <tbody>
+                  {report.revocation.attempts.map((a, i) => (
+                    <tr key={i}>
+                      <td>{a.method}</td>
+                      <td className="text-break mono">{a.url}</td>
+                      <td className="small">{a.outcome}: {a.detail}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Section>
+      )}
+      
       <Section title="Cryptography" result={crypto}>
         {[["Public key", crypto.key], ["Signature algorithm", crypto.signature]].map(([label, part]) => (
           <div className="mb-2" key={label}>

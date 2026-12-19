@@ -249,6 +249,20 @@ def build_story(report, generated_at=None) -> list:
                  for c in chain]
         add(_grid(rows, [40 * mm, CONTENT_WIDTH - 40 * mm], header=True))
 
+    # ---- revocation details (Phase 16)
+    rev = _d(report.get("revocation"))
+    if rev:
+        add(Spacer(1, 4))
+        add(Paragraph(f"<b>Revocation check:</b> {_status(rev.get('status'))} "
+                      f"{safe(rev.get('message'))}", BODY))
+        attempts = [_d(a) for a in _l(rev.get("attempts"))]
+        if attempts:
+            rows = [[Paragraph(h, LABEL) for h in ("Method", "Source", "Outcome")]]
+            for a in attempts:
+                rows.append([Paragraph(safe(a.get("method")), CELL),
+                             Paragraph(safe(a.get("url"), 200), CELL),
+                             Paragraph(f"{safe(a.get('outcome'))}: {safe(a.get('detail'))}", CELL)])
+            add(_grid(rows, [20 * mm, 70 * mm, CONTENT_WIDTH - 90 * mm], header=True))
 
     # ---- signature links and explanation (Phase 15)
     if sig_check:
@@ -310,7 +324,9 @@ def build_story(report, generated_at=None) -> list:
     # ---- limitations
     add(_heading("9. Limitations"))
     notes = [safe(x) for x in _l(risk.get("limitations"))]
-    notes += ["Revocation (CRL/OCSP) is not checked by CertCheck.",
+    notes += ["Revocation is checked only through the plain-http OCSP/CRL addresses "
+              "listed in the certificate; if none can be used the result is Not "
+              "checked or Error, never Passed.",
               "Trust is judged against the Mozilla root list shipped with certifi, "
               "which can differ from your browser or operating system.",
               "The score uses project-defined rules, not an industry standard.",

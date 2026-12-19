@@ -174,15 +174,30 @@ def assess_risk(validity, domain, trust, crypto, deductions=None,
                     f"{label} is outdated", _text(part),
                     "Plan to move to a currently recommended algorithm."))
 
-    # ---- 5. revocation is never implemented: always a visible limitation
+    # ---- 5. revocation: revoked is critical; an unusable answer is an error;
+    #         "not checked" is a visible limitation. Only a verified "not revoked"
+    #         produces no finding.
     revocation = _as_dict((t or {}).get("revocation")) or {}
-    if revocation.get("status") != PASSED:
+    rev_status = revocation.get("status")
+    if rev_status == FAILED:
+        findings.append(_finding(
+            "REVOKED", CRITICAL, "revocation", "Certificate has been revoked",
+            revocation.get("message") or "The issuer has revoked this certificate.",
+            "Stop using this certificate. Generate a new key pair and obtain a "
+            "replacement from the CA.", weights["REVOKED"]))
+    elif rev_status == ERROR:
+        findings.append(_finding(
+            "REVOCATION_ERROR", ERR, "revocation",
+            "Revocation status could not be determined",
+            revocation.get("message") or "No valid revocation answer was received.",
+            "Run the scan again later, or check the status with the CA directly."))
+    elif rev_status != PASSED:
         findings.append(_finding(
             "REVOCATION_NOT_CHECKED", INFO, "revocation",
             "Revocation was not checked",
-            "CertCheck does not query CRL or OCSP, so even a trusted "
-            "certificate may have been revoked by its CA.",
-            "Check revocation status with another tool (CRL or OCSP)."))
+            revocation.get("message") or "Revocation status was not determined, "
+            "so even a trusted certificate may have been revoked by its CA.",
+            "Check revocation status with the CA (OCSP or CRL)."))
 
     findings.sort(key=lambda f: _RANK[f["severity"]])
 

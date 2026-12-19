@@ -42,7 +42,7 @@ export default function Home() {
       <div className="card"><div className="card-body">
         <h2 className="h6">Limitations</h2>
         <ul className="small text-secondary mb-0">
-          <li>Revocation (CRL/OCSP) is not checked.</li>
+          <li>Revocation is checked only through plain-http OCSP/CRL addresses listed in the certificate; otherwise it shows as Not checked or Error.</li>
           <li>Trust is judged against the Mozilla root list shipped with certifi.</li>
           <li>The score uses project-defined rules, not an industry standard.</li>
           <li>A high score does not mean a website is safe; it means this certificate passed these checks.</li>

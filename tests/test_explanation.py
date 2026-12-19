@@ -48,3 +48,14 @@ def test_analyzer_report_contains_explanation():
         pytest.fail("valid_selfsigned.pem is missing. Run the generators.")
     report = analyze_certificate(path.read_bytes(), domain="example.com")
     assert "self-signed" in " ".join(report["explanation"]["points"])
+
+def test_trusted_with_revocation_checked_good():
+    e = build_explanation({}, {}, {"status": PASSED, "state": "TRUSTED"}, {},
+                          {"status": PASSED})
+    assert "Revocation was checked" in text(e)
+
+
+def test_revoked_certificate_is_stated():
+    e = build_explanation({}, {}, {"status": PASSED, "state": "TRUSTED"}, {},
+                          {"status": FAILED})
+    assert "REVOKED" in text(e)

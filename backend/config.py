@@ -76,3 +76,15 @@ RATE_LIMITS = {
     "/api/analyze/domain": (10, 60),    # live scans: 10 per minute
     "/api/analyze/upload": (30, 60),    # uploads: 30 per minute
 }
+
+
+# Revocation checking (Phase 16)
+REVOCATION_ENABLED = True
+REVOCATION_TIMEOUT_SECONDS = 5
+REVOCATION_TOTAL_SECONDS = 15
+REVOCATION_MAX_URLS = 2                 # per method (OCSP / CRL)
+REVOCATION_ALLOWED_PORTS = (80,)
+MAX_OCSP_BYTES = 100 * 1024
+MAX_CRL_BYTES = 2 * 1024 * 1024
+MAX_URL_LENGTH = 2000
+DEDUCTIONS["REVOKED"] = 40              # same impact as an expired certificate
